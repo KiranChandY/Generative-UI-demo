@@ -51,6 +51,20 @@ The interface follows a Vercel-style design system built on the [Geist](https://
 - **Preview / Code tabs.** Watch the HTML stream in, then copy it, open it in a new tab or view it full screen.
 - **Responsive.** On phones, the chat and the preview become two tabs.
 
+## 🧭 Design decisions
+
+**Widgets go through a tool call, not into the chat.** If the model writes HTML straight into its reply, prose and markup get tangled and the chat fills with code. A dedicated `show_widget` tool gives the UI its own channel, so the conversation stays readable and the preview panel has a clean source.
+
+**Render while the model is still writing.** Waiting for a finished widget means staring at a spinner for several seconds. Parsing the tool's JSON while it's still incomplete lets the interface build itself in front of you. That wait becomes the most engaging part of the experience instead of the worst.
+
+**Diff, don't replace.** Re-rendering the whole widget on every token would make it flash. Morphing the DOM with morphdom keeps focus, scroll position and half-typed inputs stable while the widget grows.
+
+**One token contract for humans and the model.** Generated widgets may only use the app's `--color-*` variables. That single rule is why every widget matches the theme, switches between dark and light, and never ships a random hex value. The same tokens are exported as W3C design tokens in [`design-tokens/`](design-tokens), so the design file and the code share one source of truth.
+
+**Load design rules only when needed.** Putting every chart, diagram and mockup rule in the system prompt makes each request slower and more expensive. A `load_guidelines` tool lets the model pull in just the module it needs.
+
+**Default to the cheapest capable model.** The demo is public and runs on my API key, so it defaults to Claude Haiku. `MODEL` switches it for anyone running their own copy.
+
 ## 🧱 Tech Stack
 
 | Layer    | Tech |
@@ -205,6 +219,18 @@ The live demo runs on [Vercel](https://vercel.com). Vercel detects the FastAPI a
 - **Model not found:** set `MODEL` in `.env` to a Claude model your account can use.
 - **Port already in use:** run `PORT=8080 python server.py` and open `http://localhost:8080`.
 
-## 🙏 Acknowledgements
+## 🙋 My role
 
-This project builds on the open-source [generative-ui-demo](https://github.com/sausi-7/generative-ui-demo) by sausi-7.
+This project starts from the open-source [generative-ui-demo](https://github.com/sausi-7/generative-ui-demo) by sausi-7, which provided the core streaming idea. On top of it, I:
+
+- **Redesigned the whole interface** around a Vercel-style design system: Geist type, a fixed type and spacing scale, Phosphor icons, one motion curve, reduced-motion support, and dark and light themes that the generated widgets follow too.
+- **Built the design system as W3C design tokens** ([`design-tokens/`](design-tokens)) so it can be imported into a design tool and kept in sync with the code.
+- **Made it responsive**, with chat and preview as two tabs on phones, and added Preview / Code tabs with copy, open-in-new-tab and full-screen.
+- **Shipped it**: restructured the project, set up one-click GitHub Codespaces, deployed to Vercel and tuned the default model for cost.
+- **Documented it** with this README, a [deep-dive explainer](docs/GENERATIVE_UI_EXPLAINED.md) and a case study ([`docs/case-study-source/`](docs/case-study-source)).
+
+I used Claude Code as a pair programmer for parts of the implementation.
+
+---
+
+Designed and built by **[Kiran Chand Yellamelli](https://github.com/KiranChandY)**, design engineer · [Portfolio](https://kiranchandy.framer.website) · [LinkedIn](https://www.linkedin.com/in/kiran-chandy/)
